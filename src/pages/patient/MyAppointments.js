@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../services/api';
 import './MyAppointments.css';
+import PrescriptionViewModal from '../../components/PrescriptionViewModal';
 
 const STATUS_LABEL = {
   Pending: 'قيد الانتظار',
@@ -66,6 +67,8 @@ const MyAppointments = () => {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [viewPrescription, setViewPrescription] = useState(null);
+  const [loadingRx, setLoadingRx] = useState(false);
 
   // تعديل الموعد
   const [rescheduleModal, setRescheduleModal] = useState(null);
@@ -103,6 +106,19 @@ const MyAppointments = () => {
   const retryLoad = () => {
     setLoading(true);
     fetchAppointments();
+  };
+
+  // ---------- عرض الروشتة ----------
+  const handleOpenPrescription = async (appointmentId) => {
+    setLoadingRx(true);
+    try {
+      const rx = await api.get(`/prescriptions/appointment/${appointmentId}`);
+      setViewPrescription(rx);
+    } catch (err) {
+      alert(err.message || 'لم يتم إصدار روشتة لهذا الكشف بعد');
+    } finally {
+      setLoadingRx(false);
+    }
   };
 
   // ---------- الإلغاء ----------
@@ -302,14 +318,29 @@ const MyAppointments = () => {
                 </p>
               )}
 
-              {canModify && (
+              {(canModify || app.status === 'Completed') && (
                 <div className="app-card-footer">
-                  <button type="button" className="btn-action reschedule" onClick={() => openReschedule(app)}>
-                    تعديل الموعد
-                  </button>
-                  <button type="button" className="btn-action cancel" onClick={() => setCancelModal(app)}>
-                    إلغاء الحجز
-                  </button>
+                  {canModify && (
+                    <>
+                      <button type="button" className="btn-action reschedule" onClick={() => openReschedule(app)}>
+                        تعديل الموعد
+                      </button>
+                      <button type="button" className="btn-action cancel" onClick={() => setCancelModal(app)}>
+                        إلغاء الحجز
+                      </button>
+                    </>
+                  )}
+                  {app.status === 'Completed' && (
+                    <button
+                      type="button"
+                      className="btn-action"
+                      style={{ background: '#dcfce7', color: '#15803d', fontWeight: 'bold' }}
+                      onClick={() => handleOpenPrescription(app.id)}
+                      disabled={loadingRx}
+                    >
+                      عرض الروشتة الطبية
+                    </button>
+                  )}
                 </div>
               )}
             </article>
@@ -405,6 +436,14 @@ const MyAppointments = () => {
             </button>
           </div>
         </Modal>
+      )}
+
+      {/* عرض الروشتة الطبية */}
+      {viewPrescription && (
+        <PrescriptionViewModal
+          prescription={viewPrescription}
+          onClose={() => setViewPrescription(null)}
+        />
       )}
     </div>
   );

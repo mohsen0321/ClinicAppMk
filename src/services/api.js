@@ -1,6 +1,9 @@
-// عنوان الـ Backend (تأكد من مطابقته للبورت الذي يعمل عليه مشروعك في Visual Studio)
-export const API_BASE_URL = 'https://clinicsystemmk.runasp.net/api';
-export const BASE_URL = 'https://clinicsystemmk.runasp.net'; // لعرض مسارات الصور المرفوعة
+
+
+
+// عنوان الـ Backend المحلي (الخاص بالـ Visual Studio و Swagger)
+export const API_BASE_URL = 'https://localhost:7266/api';
+export const BASE_URL = 'https://localhost:7266'; // لعرض مسارات الصور المرفوعة والملفات
 
 // دالة مساعدة عامة لتنفيذ طلبات الـ Fetch
 async function request(endpoint, options = {}) {
@@ -68,12 +71,5 @@ export const api = {
   }),
   delete: (endpoint) => request(endpoint, { method: 'DELETE' }),
 };
-
-
-
-
-
-
-
 
 
