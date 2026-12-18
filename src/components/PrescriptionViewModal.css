@@ -1,0 +1,321 @@
+.rx-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  z-index: 4000;
+  direction: rtl;
+  text-align: right;
+}
+
+.rx-box {
+  position: relative;
+  width: 100%;
+  max-width: 740px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 0.9rem;
+  background: #ffffff;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+}
+
+.rx-modal-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.btn-print {
+  background: #0284c7;
+  color: #ffffff;
+  padding: 0.45rem 1rem;
+  border: none;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.btn-print:hover {
+  background: #0369a1;
+}
+
+.btn-close-rx {
+  background: #e2e8f0;
+  color: #1e293b;
+  padding: 0.45rem 0.85rem;
+  border: none;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.btn-close-rx:hover {
+  background: #cbd5e1;
+}
+
+/* ورقة الروشتة */
+.prescription-paper {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 1.25rem;
+}
+
+.rx-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.rx-clinic-info h2 {
+  color: #0284c7;
+  font-size: 1.3rem;
+  margin: 0 0 0.2rem;
+}
+
+.rx-clinic-info p {
+  color: #64748b;
+  font-size: 0.84rem;
+  margin: 0 0 0.1rem;
+}
+
+.moreinfo {
+  font-weight: 700;
+  color: #0284c7;
+}
+
+.rx-logo-badge {
+  text-align: center;
+}
+
+.rx-symbol {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #0284c7;
+  line-height: 1.2;
+}
+
+.rx-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.rx-divider {
+  height: 2px;
+  background: #0284c7;
+  margin: 0.8rem 0;
+}
+
+.rx-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  background: #f8fafc;
+  padding: 0.65rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 0.9rem;
+}
+
+.rx-meta-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+}
+
+.meta-label {
+  color: #64748b;
+}
+
+.meta-val {
+  color: #0f172a;
+}
+
+.rx-diagnosis-box {
+  background: #f0f9ff;
+  border-right: 3px solid #0284c7;
+  padding: 0.6rem 0.8rem;
+  border-radius: 4px;
+  margin-bottom: 0.9rem;
+}
+
+.diag-title {
+  display: block;
+  font-weight: 700;
+  font-size: 0.84rem;
+  color: #0284c7;
+  margin-bottom: 0.15rem;
+}
+
+.diag-text {
+  font-size: 0.92rem;
+  color: #0f172a;
+  font-weight: 600;
+  margin: 0;
+}
+
+.rx-medicines-section h3 {
+  font-size: 0.98rem;
+  color: #0f172a;
+  margin: 0 0 0.5rem;
+}
+
+.rx-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0.9rem;
+}
+
+.rx-table th {
+  background: #f1f5f9;
+  color: #0f172a;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.83rem;
+  border-bottom: 1px solid #cbd5e1;
+  text-align: right;
+}
+
+.rx-table td {
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 0.86rem;
+}
+
+.rx-instructions-box {
+  background: #fefce8;
+  border-right: 3px solid #eab308;
+  padding: 0.6rem 0.8rem;
+  border-radius: 4px;
+  margin-bottom: 1rem;
+}
+
+.inst-title {
+  display: block;
+  font-weight: 700;
+  font-size: 0.83rem;
+  color: #a16207;
+  margin-bottom: 0.15rem;
+}
+
+.inst-text {
+  font-size: 0.86rem;
+  color: #0f172a;
+  margin: 0;
+}
+
+.rx-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  border-top: 1px dashed #cbd5e1;
+  padding-top: 0.85rem;
+  margin-top: 0.6rem;
+}
+
+.rx-footer-note {
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+.rx-doctor-signature {
+  text-align: center;
+}
+
+.rx-doctor-signature p {
+  font-size: 0.8rem;
+  color: #64748b;
+  margin: 0 0 0.9rem;
+}
+
+.signature-line {
+  font-weight: 700;
+  color: #0f172a;
+  border-top: 1px solid #0f172a;
+  padding-top: 0.25rem;
+  min-width: 120px;
+}
+
+.rx-dev-credit {
+  margin-top: 0.85rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #f1f5f9;
+  text-align: center;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.rx-dev-credit strong {
+  color: #0f172a;
+}
+
+/* تنسيق الطباعة */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  #root {
+    display: none !important;
+  }
+
+  .rx-overlay,
+  .rx-box,
+  .prescription-paper {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    direction: rtl !important;
+    text-align: right !important;
+  }
+
+  .no-print,
+  .rx-modal-actions {
+    display: none !important;
+  }
+
+  .rx-table tr,
+  .rx-footer,
+  .rx-diagnosis-box,
+  .rx-instructions-box,
+  .rx-dev-credit {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

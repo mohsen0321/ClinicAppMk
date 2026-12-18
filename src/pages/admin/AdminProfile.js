@@ -23,13 +23,20 @@ const AdminProfile = () => {
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
-  // نافذة الإشعارات الخفيفة والسريعة
-  const [infoModal, setInfoModal] = useState({
-    isOpen: false,
-    type: 'success',
-    title: '',
+  // حالة الـ Toast Notifications السريعة
+  const [toast, setToast] = useState({
+    show: false,
+    type: 'success', // 'success' | 'error'
     message: '',
   });
+
+  // دالة لإظهار الـ Toast واختفائه تلقائياً بعد 4 ثوانٍ
+  const showToast = (message, type = 'success') => {
+    setToast({ show: true, type, message });
+    setTimeout(() => {
+      setToast((prev) => ({ ...prev, show: false }));
+    }, 4000);
+  };
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -51,14 +58,6 @@ const AdminProfile = () => {
     fetchProfile();
   }, []);
 
-  const showPopup = (type, title, message) => {
-    setInfoModal({ isOpen: true, type, title, message });
-  };
-
-  const closeModal = () => {
-    setInfoModal((prev) => ({ ...prev, isOpen: false }));
-  };
-
   // رفع صورة شخصية جديدة
   const handleImageUpload = async (e) => {
     const file = e.target.files[0];
@@ -75,9 +74,9 @@ const AdminProfile = () => {
         profilePictureUrl: res.url,
       });
       updateUser({ profilePictureUrl: res.url });
-      showPopup('success', 'تم تغيير الصورة', 'تم تحديث صورتك الشخصية بنجاح.');
+      showToast('تم تحديث صورتك الشخصية بنجاح ', 'success');
     } catch (err) {
-      showPopup('error', 'فشل الرفع', err.message || 'حدث خطأ أثناء رفع الصورة.');
+      showToast(err.message || 'حدث خطأ أثناء رفع الصورة.', 'error');
     }
   };
 
@@ -91,9 +90,9 @@ const AdminProfile = () => {
         profilePictureUrl: null,
       });
       updateUser({ profilePictureUrl: null });
-      showPopup('success', 'تم حذف الصورة', 'تمت إزالة الصورة الشخصية بنجاح.');
+      showToast('تمت إزالة الصورة الشخصية بنجاح', 'success');
     } catch (err) {
-      showPopup('error', 'خطأ', err.message || 'فشل حذف الصورة الشخصية.');
+      showToast(err.message || 'فشل حذف الصورة الشخصية.', 'error');
     }
   };
 
@@ -109,9 +108,9 @@ const AdminProfile = () => {
         email: profile.email,
         profilePictureUrl: profile.profilePictureUrl
       });
-      showPopup('success', 'تم الحفظ', 'تم تحديث البيانات الشخصية بنجاح.');
+      showToast('تم تحديث البيانات الشخصية بنجاح!', 'success');
     } catch (err) {
-      showPopup('error', 'فشل التحديث', err.message || 'حدث خطأ أثناء حفظ التعديلات.');
+      showToast(err.message || 'حدث خطأ أثناء حفظ التعديلات.', 'error');
     } finally {
       setSavingProfile(false);
     }
@@ -122,17 +121,17 @@ const AdminProfile = () => {
     e.preventDefault();
 
     if (passwords.newPassword !== passwords.confirmNewPassword) {
-      showPopup('error', 'تنبيه', 'كلمتا المرور الجديدتان غير متطابقتين.');
+      showToast('كلمتا المرور الجديدتان غير متطابقتين.', 'error');
       return;
     }
 
     setSavingPassword(true);
     try {
       await api.put('/auth/change-password', passwords);
-      showPopup('success', 'تم التغيير', 'تم تحديث كلمة المرور بنجاح.');
+      showToast('تم تحديث كلمة المرور بنجاح ', 'success');
       setPasswords({ currentPassword: '', newPassword: '', confirmNewPassword: '' });
     } catch (err) {
-      showPopup('error', 'فشل العملية', err.message || 'تأكد من صحة كلمة المرور الحالية.');
+      showToast(err.message || 'تأكد من صحة كلمة المرور الحالية.', 'error');
     } finally {
       setSavingPassword(false);
     }
@@ -152,9 +151,22 @@ const AdminProfile = () => {
 
   return (
     <div className="admin-profile-container">
+      {/* Toast Notification Container */}
+      <div className={`toast-notification ${toast.show ? 'show' : ''} ${toast.type}`}>
+        <div className="toast-icon">
+          {toast.type === 'success' ? (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+          )}
+        </div>
+        <span className="toast-message">{toast.message}</span>
+        <button type="button" className="toast-close" onClick={() => setToast((prev) => ({ ...prev, show: false }))}>&times;</button>
+      </div>
+
       {/* هيدر الصفحة */}
       <div className="admin-header">
-        <span className="page-badge">حساب الأدمن</span>
+        {/* <span className="page-badge">حساب الأدمن</span> */}
         <h1>الملف الشخصي للمسؤول</h1>
         <p>إدارة البيانات الأساسية، الصورة الشخصية، وإعدادات كلمة المرور</p>
       </div>
@@ -361,37 +373,6 @@ const AdminProfile = () => {
           </form>
         </div>
       </div>
-
-      {/* النافذة المنبثقة السريعة والخفيفة جداً (Lightweight Popup) */}
-      {infoModal.isOpen && (
-        <div className="light-popup-overlay" onClick={closeModal}>
-          <div className="light-popup-card" onClick={(e) => e.stopPropagation()}>
-            <div className={`light-popup-icon ${infoModal.type}`}>
-              {infoModal.type === 'success' ? (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 6L9 17l-5-5" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              )}
-            </div>
-
-            <h3 className="light-popup-title">{infoModal.title}</h3>
-            <p className="light-popup-msg">{infoModal.message}</p>
-
-            <button
-              type="button"
-              className="light-popup-btn"
-              onClick={closeModal}
-            >
-              حسناً
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
