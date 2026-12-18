@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../../services/api';
 import './ManageAppointments.css';
-import PrescriptionViewModal from '../../components/PrescriptionViewModal';
 
 const ManageAppointments = () => {
   const [appointments, setAppointments] = useState([]);
@@ -20,40 +19,25 @@ const ManageAppointments = () => {
   const [rejectModal, setRejectModal] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
 
+  // نافذة الإشعارات والنجاح/الخطأ التفاعلية
+  const [infoModal, setInfoModal] = useState({
+    isOpen: false,
+    type: 'success', // 'success' | 'error'
+    title: '',
+    message: '',
+  });
+
   // نافذة تأكيد الحذف
   const [deleteModal, setDeleteModal] = useState({
     isOpen: false,
     appointmentId: null,
   });
 
-  // حالة الـ Toast Notifications السريعة
-  const [toast, setToast] = useState({
-    show: false,
-    type: 'success', // 'success' | 'error'
-    message: '',
-  });
-
-  const showToast = (message, type = 'success') => {
-    setToast({ show: true, type, message });
-    setTimeout(() => {
-      setToast((prev) => ({ ...prev, show: false }));
-    }, 4000);
-  };
-
-  // states الخاصة بالروشتة
-  const [writeRxModal, setWriteRxModal] = useState(null);
-  const [viewRxModal, setViewRxModal] = useState(null);
-  const [rxData, setRxData] = useState({
-    diagnosis: '',
-    instructions: '',
-    items: [{ medicineName: '', dosage: '', frequency: '', duration: '' }],
-  });
-
   const fetchFilters = async () => {
     try {
       const [docs, cls] = await Promise.all([
         api.get('/doctors'),
-        api.get('/clinics'),
+        api.get('/clinics')
       ]);
       setDoctors(docs || []);
       setClinics(cls || []);
@@ -96,10 +80,20 @@ const ManageAppointments = () => {
   const handleAccept = async (id) => {
     try {
       await api.put(`/appointments/${id}/accept`);
-      showToast('تم قبول الحجز وتأكيد الموعد بنجاح.', 'success');
+      setInfoModal({
+        isOpen: true,
+        type: 'success',
+        title: 'تم قبول الحجز',
+        message: 'تم تأكيد موعد الحجز وإشعار المريض بنجاح.',
+      });
       fetchAppointments();
     } catch (err) {
-      showToast(err.message || 'تعذر قبول الحجز، يرجى المحاولة لاحقاً.', 'error');
+      setInfoModal({
+        isOpen: true,
+        type: 'error',
+        title: 'فشل العملية',
+        message: err.message || 'تعذر قبول الحجز، يرجى المحاولة لاحقاً.',
+      });
     }
   };
 
@@ -107,7 +101,12 @@ const ManageAppointments = () => {
   const handleRejectSubmit = async (e) => {
     e.preventDefault();
     if (!rejectionReason.trim()) {
-      showToast('يرجى توضيح سبب الرفض قبل الإرسال.', 'error');
+      setInfoModal({
+        isOpen: true,
+        type: 'error',
+        title: 'تنبيه',
+        message: 'يرجى توضيح سبب الرفض للمريض قبل الإرسال.',
+      });
       return;
     }
 
@@ -115,10 +114,20 @@ const ManageAppointments = () => {
       await api.put(`/appointments/${rejectModal.id}/reject`, { rejectionReason });
       setRejectModal(null);
       setRejectionReason('');
-      showToast('تم رفض الحجز وتسجيل السبب بنجاح.', 'success');
+      setInfoModal({
+        isOpen: true,
+        type: 'success',
+        title: 'تم رفض الطلب',
+        message: 'تم تسجيل سبب الرفض وإرساله للمريض بنجاح.',
+      });
       fetchAppointments();
     } catch (err) {
-      showToast(err.message || 'تعذر تسجيل الرفض.', 'error');
+      setInfoModal({
+        isOpen: true,
+        type: 'error',
+        title: 'فشل العملية',
+        message: err.message || 'تعذر تسجيل الرفض.',
+      });
     }
   };
 
@@ -126,10 +135,20 @@ const ManageAppointments = () => {
   const handleComplete = async (id) => {
     try {
       await api.put(`/appointments/${id}/complete`);
-      showToast('تم تحديث حالة الحجز إلى مكتمل بنجاح.', 'success');
+      setInfoModal({
+        isOpen: true,
+        type: 'success',
+        title: 'تم اكتمال الزيارة',
+        message: 'تم تحديث حالة الحجز إلى مكتمل بنجاح.',
+      });
       fetchAppointments();
     } catch (err) {
-      showToast(err.message || 'تعذر إكمال الحجز.', 'error');
+      setInfoModal({
+        isOpen: true,
+        type: 'error',
+        title: 'فشل العملية',
+        message: err.message || 'تعذر إكمال الحجز.',
+      });
     }
   };
 
@@ -139,65 +158,20 @@ const ManageAppointments = () => {
     setDeleteModal({ isOpen: false, appointmentId: null });
     try {
       await api.delete(`/appointments/${id}`);
-      showToast('تم حذف سجل الحجز بنجاح.', 'success');
-      fetchAppointments();
-    } catch (err) {
-      showToast(err.message || 'تعذر حذف السجل.', 'error');
-    }
-  };
-
-  // دوال إضافة وحذف وتعديل الأدوية والروشتة
-  const handleAddMedicine = () => {
-    setRxData({
-      ...rxData,
-      items: [...rxData.items, { medicineName: '', dosage: '', frequency: '', duration: '' }],
-    });
-  };
-
-  const handleRemoveMedicine = (index) => {
-    if (rxData.items.length === 1) return;
-    const updated = rxData.items.filter((_, i) => i !== index);
-    setRxData({ ...rxData, items: updated });
-  };
-
-  const handleMedicineChange = (index, field, value) => {
-    const updated = [...rxData.items];
-    updated[index][field] = value;
-    setRxData({ ...rxData, items: updated });
-  };
-
-  const handleOpenWriteRx = (app) => {
-    setWriteRxModal(app);
-    setRxData({
-      diagnosis: '',
-      instructions: '',
-      items: [{ medicineName: '', dosage: '', frequency: '', duration: '' }],
-    });
-  };
-
-  const handleSubmitPrescription = async (e) => {
-    e.preventDefault();
-    try {
-      await api.post('/prescriptions', {
-        appointmentId: writeRxModal.id,
-        diagnosis: rxData.diagnosis,
-        instructions: rxData.instructions,
-        items: rxData.items,
+      setInfoModal({
+        isOpen: true,
+        type: 'success',
+        title: 'تم الحذف بنجاح',
+        message: 'تمت إزالة سجل الحجز من النظام نهائياً.',
       });
-      showToast('تم حفظ وإصدار الروشتة الطبية بنجاح.', 'success');
-      setWriteRxModal(null);
       fetchAppointments();
     } catch (err) {
-      showToast(err.message || 'فشل حفظ الروشتة.', 'error');
-    }
-  };
-
-  const handleViewPrescription = async (appointmentId) => {
-    try {
-      const rx = await api.get(`/prescriptions/appointment/${appointmentId}`);
-      setViewRxModal(rx);
-    } catch (err) {
-      showToast(err.message || 'لم يتم إصدار روشتة لهذا الكشف بعد.', 'error');
+      setInfoModal({
+        isOpen: true,
+        type: 'error',
+        title: 'فشل الحذف',
+        message: err.message || 'تعذر حذف السجل.',
+      });
     }
   };
 
@@ -205,43 +179,23 @@ const ManageAppointments = () => {
 
   return (
     <div className="manage-page-container">
-      {/* Toast Notification Container */}
-      <div className={`toast-notification ${toast.show ? 'show' : ''} ${toast.type}`}>
-        <div className="toast-icon">
-          {toast.type === 'success' ? (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-          )}
-        </div>
-        <span className="toast-message">{toast.message}</span>
-        <button
-          type="button"
-          className="toast-close"
-          onClick={() => setToast((prev) => ({ ...prev, show: false }))}
-        >
-          &times;
-        </button>
-      </div>
-
       {/* هيدر الصفحة */}
       <div className="admin-header">
+        <span className="page-badge">إدارة النظام</span>
         <h1>إدارة حجوزات العيادات</h1>
-        <p>مراجعة وتأكيد أو رفض حجوزات المرضى ومتابعة المواعيد</p>
+        <p>مراجعة، وتأكيد، أو رفض حجوزات المرضى والتحكم الكامل في مواعيد المركز</p>
       </div>
 
-      {/* شريط الفلاتر */}
+      {/* شريط الفلاتر الاحترافي */}
       <div className="admin-filter-bar">
         <div className="filter-input-wrapper search-box">
+          <svg className="filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
           <input
             type="text"
-            placeholder="بحث باسم المريض، هاتفه، أو الطبيب..."
+            placeholder="ابحث باسم المريض، هاتفه، أو الطبيب..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="admin-input"
@@ -251,11 +205,11 @@ const ManageAppointments = () => {
         <div className="filter-input-wrapper">
           <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="admin-input">
             <option value="">جميع الحالات</option>
-            <option value="Pending">قيد الانتظار</option>
-            <option value="Accepted">مقبول</option>
-            <option value="Rejected">مرفوض</option>
-            <option value="Completed">مكتمل</option>
-            <option value="Cancelled">ملغي</option>
+            <option value="Pending">قيد الانتظار (Pending)</option>
+            <option value="Accepted">مقبول (Accepted)</option>
+            <option value="Rejected">مرفوض (Rejected)</option>
+            <option value="Completed">مكتمل (Completed)</option>
+            <option value="Cancelled">ملغي (Cancelled)</option>
           </select>
         </div>
 
@@ -288,7 +242,6 @@ const ManageAppointments = () => {
 
         {hasActiveFilters && (
           <button
-            type="button"
             onClick={() => {
               setStatusFilter('');
               setDoctorFilter('');
@@ -298,7 +251,11 @@ const ManageAppointments = () => {
             }}
             className="btn-reset"
           >
-            إعادة تعيين
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+            <span>إعادة تعيين</span>
           </button>
         )}
       </div>
@@ -306,10 +263,20 @@ const ManageAppointments = () => {
       {/* جدول الحجوزات */}
       <div className="admin-table-card">
         {loading ? (
-          <div className="table-loading-text">جاري تحميل الحجوزات...</div>
+          <div className="table-skeleton-container">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <div key={n} className="table-skeleton-row" />
+            ))}
+          </div>
         ) : appointments.length === 0 ? (
           <div className="no-data-box">
-            <p>لا توجد حجوزات مطابقة للبحث الحالي.</p>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <p>لا توجد حجوزات تطابق خيارات البحث الحالية.</p>
           </div>
         ) : (
           <div className="table-responsive">
@@ -356,6 +323,7 @@ const ManageAppointments = () => {
                     </td>
                     <td>
                       <span className={`badge-status badge-${app.status.toLowerCase()}`}>
+                        <span className="badge-dot" />
                         {app.status === 'Pending' && 'قيد الانتظار'}
                         {app.status === 'Accepted' && 'مقبول'}
                         {app.status === 'Rejected' && 'مرفوض'}
@@ -367,50 +335,24 @@ const ManageAppointments = () => {
                       <div className="table-btn-group">
                         {app.status === 'Pending' && (
                           <>
-                            <button type="button" onClick={() => handleAccept(app.id)} className="btn-adm-action accept">
+                            <button onClick={() => handleAccept(app.id)} className="btn-adm-action accept" title="قبول الحجز">
                               قبول
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setRejectModal(app);
-                                setRejectionReason('');
-                              }}
-                              className="btn-adm-action reject"
-                            >
+                            <button onClick={() => { setRejectModal(app); setRejectionReason(''); }} className="btn-adm-action reject" title="رفض الحجز">
                               رفض
                             </button>
                           </>
                         )}
                         {app.status === 'Accepted' && (
-                          <button type="button" onClick={() => handleComplete(app.id)} className="btn-adm-action complete">
+                          <button onClick={() => handleComplete(app.id)} className="btn-adm-action complete" title="تمت الزيارة">
                             تم الكشف
                           </button>
                         )}
-                        {app.status === 'Completed' && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenWriteRx(app)}
-                              className="btn-adm-action rx-write"
-                            >
-                              روشتة
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleViewPrescription(app.id)}
-                              className="btn-adm-action rx-view"
-                            >
-                              عرض
-                            </button>
-                          </>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setDeleteModal({ isOpen: true, appointmentId: app.id })}
-                          className="btn-adm-action delete"
-                        >
-                          حذف
+                        <button onClick={() => setDeleteModal({ isOpen: true, appointmentId: app.id })} className="btn-adm-action delete" title="حذف السجل">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                          </svg>
                         </button>
                       </div>
                     </td>
@@ -422,31 +364,30 @@ const ManageAppointments = () => {
         )}
       </div>
 
-      {/* نافذة سبب الرفض */}
+      {/* نافذة سبب الرفض (Reject Modal) */}
       {rejectModal && (
         <div className="modal-backdrop" onClick={() => setRejectModal(null)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-top-bar">
-              <div>
-                <h3>رفض حجز: {rejectModal.patientName}</h3>
-                <p className="modal-sub">اكتب سبب الرفض ليظهر للمريض.</p>
-              </div>
-              <button type="button" className="btn-close-plain" onClick={() => setRejectModal(null)}>
-                ✕
-              </button>
+            <div className="modal-header-title">
+              <h3>رفض طلب حجز المريض</h3>
+              <p>المريض: <strong>{rejectModal.patientName}</strong></p>
             </div>
+            <p className="modal-desc">
+              يرجى كتابة سبب واضح للرفض (مثل: اعتذار الطبيب، تعارض في المواعيد الطارئة... إلخ) ليتم إرساله للمريض.
+            </p>
             <form onSubmit={handleRejectSubmit}>
-              <textarea
-                rows="3"
-                className="modal-textarea"
-                value={rejectionReason}
-                onChange={(e) => setRejectionReason(e.target.value)}
-                placeholder="اكتب سبب الرفض هنا..."
-                required
-              />
+              <div className="form-group-modal">
+                <textarea
+                  rows="4"
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                  placeholder="اكتب سبب الرفض هنا..."
+                  required
+                />
+              </div>
               <div className="modal-actions-row">
                 <button type="submit" className="btn-modal-danger">
-                  تأكيد الرفض
+                  تأكيد الرفض وإشعار المريض
                 </button>
                 <button type="button" className="btn-modal-cancel" onClick={() => setRejectModal(null)}>
                   تراجع
@@ -457,21 +398,25 @@ const ManageAppointments = () => {
         </div>
       )}
 
-      {/* نافذة تأكيد الحذف */}
+      {/* نافذة تأكيد الحذف (Delete Confirmation Modal) */}
       {deleteModal.isOpen && (
         <div className="modal-backdrop" onClick={() => setDeleteModal({ isOpen: false, appointmentId: null })}>
-          <div className="modal-box modal-sm" onClick={(e) => e.stopPropagation()}>
-            <h3>تأكيد الحذف</h3>
-            <p className="modal-sub">هل أنت متأكد من حذف هذا الحجز نهائياً؟</p>
-            <div className="modal-actions-row">
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-icon-wrapper error">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
+            </div>
+            <h3 className="modal-title">تأكيد حذف السجل</h3>
+            <p className="modal-message">
+              هل أنت متأكد من رغبتك في حذف هذا السجل من النظام نهائياً؟ لا يمكن التراجع عن هذا الإجراء.
+            </p>
+            <div className="modal-actions-row" style={{ width: '100%' }}>
               <button type="button" className="btn-modal-danger" onClick={executeDelete}>
-                حذف
+                نعم، احذف نهائياً
               </button>
-              <button
-                type="button"
-                className="btn-modal-cancel"
-                onClick={() => setDeleteModal({ isOpen: false, appointmentId: null })}
-              >
+              <button type="button" className="btn-modal-cancel" onClick={() => setDeleteModal({ isOpen: false, appointmentId: null })}>
                 تراجع
               </button>
             </div>
@@ -479,121 +424,37 @@ const ManageAppointments = () => {
         </div>
       )}
 
-      {/* نافذة كتابة الروشتة */}
-      {writeRxModal && (
-        <div className="modal-backdrop" onClick={() => setWriteRxModal(null)}>
-          <div className="modal-box modal-large" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-top-bar">
-              <div>
-                <h3>روشتة طبية: {writeRxModal.patientName}</h3>
-                <p className="modal-sub">
-                  د. {writeRxModal.doctorName} ({writeRxModal.specialtyName})
-                </p>
-              </div>
-              <button type="button" className="btn-close-plain" onClick={() => setWriteRxModal(null)}>
-                ✕
-              </button>
+      {/* نافذة الإشعارات التفاعلية (Info Modal) */}
+      {infoModal.isOpen && (
+        <div className="modal-backdrop" onClick={() => setInfoModal((prev) => ({ ...prev, isOpen: false }))}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className={`modal-icon-wrapper ${infoModal.type}`}>
+              {infoModal.type === 'success' ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+              )}
             </div>
 
-            <form onSubmit={handleSubmitPrescription} className="rx-form">
-              <div className="rx-field">
-                <label>التشخيص الطبي:</label>
-                <input
-                  type="text"
-                  className="modal-input"
-                  value={rxData.diagnosis}
-                  onChange={(e) => setRxData({ ...rxData, diagnosis: e.target.value })}
-                  placeholder="مثال: التهاب الشعب الهوائية الحاد"
-                  required
-                />
-              </div>
+            <h3 className="modal-title">{infoModal.title}</h3>
+            <p className="modal-message">{infoModal.message}</p>
 
-              <div className="rx-field">
-                <div className="rx-meds-header">
-                  <label>الأدوية الموصوفة:</label>
-                  <button type="button" onClick={handleAddMedicine} className="btn-add-med">
-                    + إضافة دواء
-                  </button>
-                </div>
-
-                {rxData.items.map((item, idx) => (
-                  <div key={idx} className="rx-med-card">
-                    <div className="rx-med-row-top">
-                      <span>دواء #{idx + 1}</span>
-                      {rxData.items.length > 1 && (
-                        <button type="button" onClick={() => handleRemoveMedicine(idx)} className="btn-remove-med">
-                          حذف
-                        </button>
-                      )}
-                    </div>
-                    <div className="rx-med-grid">
-                      <input
-                        type="text"
-                        className="modal-input"
-                        placeholder="اسم الدواء"
-                        value={item.medicineName}
-                        onChange={(e) => handleMedicineChange(idx, 'medicineName', e.target.value)}
-                        required
-                      />
-                      <input
-                        type="text"
-                        className="modal-input"
-                        placeholder="الجرعة"
-                        value={item.dosage}
-                        onChange={(e) => handleMedicineChange(idx, 'dosage', e.target.value)}
-                        required
-                      />
-                      <input
-                        type="text"
-                        className="modal-input"
-                        placeholder="التكرار"
-                        value={item.frequency}
-                        onChange={(e) => handleMedicineChange(idx, 'frequency', e.target.value)}
-                        required
-                      />
-                      <input
-                        type="text"
-                        className="modal-input"
-                        placeholder="المدة"
-                        value={item.duration}
-                        onChange={(e) => handleMedicineChange(idx, 'duration', e.target.value)}
-                        required
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="rx-field">
-                <label>إرشادات إضافية (اختياري):</label>
-                <textarea
-                  rows="2"
-                  className="modal-textarea"
-                  value={rxData.instructions}
-                  onChange={(e) => setRxData({ ...rxData, instructions: e.target.value })}
-                  placeholder="تعليمات للمريض..."
-                />
-              </div>
-
-              <div className="modal-actions-row">
-                <button type="submit" className="btn-modal-primary">
-                  حفظ الروشتة
-                </button>
-                <button type="button" className="btn-modal-cancel" onClick={() => setWriteRxModal(null)}>
-                  إلغاء
-                </button>
-              </div>
-            </form>
+            <button
+              type="button"
+              className={`btn-modal-close ${infoModal.type}`}
+              onClick={() => setInfoModal((prev) => ({ ...prev, isOpen: false }))}
+            >
+              حسناً، فهمت
+            </button>
           </div>
         </div>
-      )}
-
-      {/* مودال استعراض الروشتة الطبية */}
-      {viewRxModal && (
-        <PrescriptionViewModal
-          prescription={viewRxModal}
-          onClose={() => setViewRxModal(null)}
-        />
       )}
     </div>
   );
